@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UHV Lab Proposals | CAPEX Dashboard</title>
+<style>
+:root{--bg:#f3f6fa;--panel:#fff;--ink:#182433;--muted:#687789;--line:#e1e7ef;--blue:#175cd3;--blue2:#eaf2ff;--green:#16835d;--amber:#a86408;--red:#b42318;--shadow:0 5px 20px rgba(24,36,51,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}
+header{background:#102a43;color:#fff;padding:22px 28px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+h1{font-size:22px;margin:0 0 4px}
+header p{margin:0;color:#c6d5e2}
+.tag{border:1px solid #54718b;border-radius:20px;padding:5px 11px;font-size:12px}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.unlock-btn{background:#1e3a5f;color:#fff;border:1px solid #6b88a8;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.unlock-btn.unlocked{background:#16835d;border-color:#22a072}
+.print-summary{display:none;text-align:right;font-size:12px;color:#102a43;font-weight:650;line-height:1.5}
+.auth-overlay{position:fixed;inset:0;background:#14223588;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+.auth-overlay.show{display:flex}
+.auth-box{width:min(360px,100%);background:#fff;border-radius:14px;padding:20px;box-shadow:0 20px 70px #0003}
+.auth-box h3{margin:0 0 8px;font-size:16px}
+.auth-box p{margin:0 0 12px;font-size:12px;color:var(--muted)}
+.auth-err{color:var(--red);font-size:12px;margin-top:6px;min-height:16px}
+main{max-width:1600px;margin:auto;padding:22px 26px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+button,.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:9px 12px;font-weight:600;cursor:pointer;font-size:13px}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.success{background:var(--green);border-color:var(--green);color:#fff}
+button:hover{filter:brightness(.97)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:13px;margin-bottom:16px}
+.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.metric{padding:16px}
+.metric .k{color:var(--muted);font-size:12px}
+.metric .v{font-size:25px;font-weight:750;margin-top:5px}
+.metric .sub{font-size:11px;color:var(--muted);margin-top:2px}
+.panel{padding:16px;margin-bottom:16px}
+.panel h2{font-size:15px;margin:0 0 12px}
+.filters{display:grid;grid-template-columns:2fr 1.2fr 1fr 1fr;gap:9px}
+input,select,textarea{font:inherit;border:1px solid #cfd8e3;border-radius:7px;padding:9px;background:#fff;color:var(--ink);width:100%}
+input[type=checkbox]{width:auto}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:1280px}
+th{position:sticky;top:0;background:#f7f9fc;color:#526174;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.035em;padding:11px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #edf0f4;vertical-align:top;font-size:12px}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#f9fbfe}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.desc{min-width:240px;font-weight:650}
+.prop-badge{display:inline-block;margin-top:4px;font-size:10px;font-weight:650;padding:2px 7px;border-radius:12px;background:#ccfbf1;color:#0f766e;border:1px solid #99f6e4}
+.prop-badge.existing{background:#f3e8ff;color:#6b21a8;border:1px solid #e9d5ff}
+.wo-badge{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:10px;background:#dc2626;color:#fff;font-size:9px;font-weight:800;letter-spacing:.04em;vertical-align:middle;animation:woPulse 1.4s ease-in-out infinite}
+.prio-badge{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:10px;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;font-size:9px;font-weight:800;letter-spacing:.04em;vertical-align:middle}
+.gem-highlight{display:inline-block;background:#dbeafe;color:#1e3a8a;border:1px solid #60a5fa;border-radius:5px;padding:1px 6px;font-weight:750;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px}
+@keyframes woPulse{0%,100%{transform:scale(1);opacity:1;box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{transform:scale(1.08);opacity:.92;box-shadow:0 0 0 5px rgba(220,38,38,0)}}
+.doc-tag{display:inline-block;font-size:9px;font-weight:700;text-transform:uppercase;padding:1px 5px;border-radius:4px;margin-right:4px}
+.doc-tag.spec{background:#e0f2fe;color:#0369a1}
+.doc-tag.est{background:#fef3c7;color:#92400e}
+.stage-cell{min-width:180px}
+.status{min-width:190px;white-space:pre-wrap}
+.remarks{min-width:240px;white-space:pre-wrap}
+.docs{min-width:170px}
+.muted{color:var(--muted)}
+.pill{display:inline-block;border-radius:20px;padding:4px 8px;font-size:11px;font-weight:650;background:#eef2f6;color:#526174}
+.pill.active{background:#eaf2ff;color:#175cd3}
+.pill.done{background:#e8f6ef;color:#13734f}
+.pill.pending{background:#fff4df;color:#965b08}
+.pill.nit{background:#1e3a8a;color:#ffffff}
+.prev-done{display:inline-block;margin-bottom:4px;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:700;background:#e8f6ef;color:#13734f;border:1px solid #b7e4cc}
+.prev-done.nit{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+.prev-done.tendered{background:#f3e8ff;color:#6b21a8;border:1px solid #c084fc}
+.ref-docs{margin-top:18px}
+.ref-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.ref-item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#f8fafc;display:flex;flex-direction:column;gap:8px}
+.ref-title{font-weight:700;font-size:13px;color:var(--ink)}
+.ref-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ref-files{display:flex;flex-direction:column;gap:4px}
+.ref-file-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+.group-sep td{background:#eaf2ff;color:#102a43;font-weight:750;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:9px 10px;border-top:2px solid #99c2ff;border-bottom:1px solid #c7d9f8}
+.group-sep.existing td{background:#f3e8ff;color:#581c87;border-top:2px solid #c084fc;border-bottom:1px solid #e9d5ff}
+.rowactions{display:flex;gap:5px;white-space:nowrap}
+.small{padding:5px 7px;font-size:11px}
+.doclink{display:block;color:var(--blue);text-decoration:none;margin:3px 0;overflow-wrap:anywhere;font-weight:600}
+.doclink.spec{color:#0369a1}
+.doclink.est{color:#b45309}
+.doclink:hover{text-decoration:underline}
+.empty{color:#8b98a8;font-style:italic}
+.foot{font-size:11px;color:var(--muted);margin:8px 2px}
+.modalback{position:fixed;inset:0;background:#14223588;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+.modalback.show{display:flex}
+.modal{width:min(760px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 20px 70px #0003}
+.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.modal h2{margin:0;font-size:18px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field label{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:5px}
+.field.full{grid-column:1/-1}
+.modalfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.docsbox{background:#f7f9fc;padding:10px;border-radius:8px;margin-top:8px}
+.toast{position:fixed;bottom:20px;right:20px;background:#102a43;color:#fff;padding:11px 16px;border-radius:9px;font-size:13px;box-shadow:0 10px 30px #0004;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:360px}
+.toast.show{opacity:1}
+@media(max-width:860px){main{padding:14px}.metrics{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}header{padding:18px}}
+@media print{
+  .toolbar,.filters,.rowactions,button,.toast,.modalback,.auth-overlay,.panel,.metrics,.unlock-btn,.actions-col,.tag,.ref-docs,#refDocsSection{display:none!important}
+  header{background:#fff!important;color:#102a43!important;border-bottom:2px solid #102a43;padding:8px 0 10px!important;margin-bottom:10px}
+  header p{color:#526174!important}
+  .tag{border-color:#ccc!important;color:#526174!important}
+  .print-summary{display:block!important}
+  body{background:#fff}
+  .tablewrap{box-shadow:none;border-color:#ccc;overflow:visible!important}
+  table{min-width:0!important;width:100%!important;font-size:11px}
+  @page{size:landscape;margin:10mm}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>UHV Lab Proposals — CAPEX Dashboard</h1>
+    <p>TTX · 1200 kV UHV Lab &amp; Existing UHV Lab CAPEX Tracker</p>
+  </div>
+  <div class="header-right">
+    <span class="tag">Designed by Pranay Yadav</span>
+    <button class="unlock-btn unlocked" id="unlockBtn" title="Unlock Edit / Delete">🔒 Unlock Edit</button>
+    <div class="print-summary" id="printSummary">
+      <div>Total items: <span id="pItems">33</span></div>
+      <div>Total estimated value: <span id="pValue">₹257.05 Cr</span></div>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="toolbar">
+    <button class="primary" id="addBtn">＋ Add item</button>
+    <button class="success" id="saveHtmlBtn">Save Shared HTML</button>
+    <button id="importBtn">Import data</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden="">
+    <button id="csvBtn">Export CSV</button>
+    <button id="printBtn">Print / Save PDF</button>
+  </div>
+
+  <section class="metrics">
+    <div class="metric"><div class="k">Total items</div><div class="v" id="mItems">33</div></div>
+    <div class="metric"><div class="k">Total estimated value</div><div class="v" id="mValue">₹257.05 Cr</div><div class="sub">₹ lakh values converted to crore</div></div>
+    <div class="metric"><div class="k">Status entered</div><div class="v" id="mStatus">33</div><div class="sub">Items with a recorded status</div></div>
+    <div class="metric"><div class="k">PDF attachments</div><div class="v" id="mDocs">65</div><div class="sub">Linked from PDFs/ subfolder</div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Item register</h2>
+    <div class="filters">
+      <input id="search" placeholder="Search description, vendor, remarks…">
+      <select id="proposalFilter">
+        <option value="">All proposals</option>
+        <option value="1200 kV UHV Lab">1200 kV UHV Lab</option>
+        <option value="Existing UHV Lab">Existing UHV Lab</option>
+      </select>
+      <select id="stageFilter">
+        <option value="">All stages</option>
+        <option value="Not started">Not started</option>
+        <option value="Under Estimate Vetting">Under Estimate Vetting</option>
+        <option value="NIT Vetting">NIT Vetting</option>
+        <option value="Tendering">Tendering</option>
+        <option value="Tendered">Tendered</option>
+        <option value="Technical evaluation">Technical evaluation</option>
+        <option value="Commercial evaluation">Commercial evaluation</option>
+        <option value="PO / Award">PO / Award</option>
+        <option value="Supply / Execution">Supply / Execution</option>
+        <option value="Completed">Completed</option>
+      </select>
+      <select id="sort">
+        <option value="sn">Sort: S.N.</option>
+        <option value="value">Estimated value (high-low)</option>
+        <option value="name">Description (A-Z)</option>
+      </select>
+    </div>
+  </section>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>S.N.</th>
+          <th>Description of item</th>
+          <th>Qty</th>
+          <th>Est. value (₹ lakh)</th>
+          <th>Stage</th>
+          <th>Tender ID / Due Date</th>
+          <th>Remarks / L1-L2</th>
+          <th>Documents</th>
+          <th class="actions-col" id="actionsTh" style="">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"><tr class="group-sep"><td colspan="9">1200 kV New UHV Lab</td></tr><tr>
+      <td class="num">1</td>
+      <td class="desc">Consultancy for Ultra High Voltage Laboratory<span class="wo-badge">WO</span><span class="prio-badge">HIGH PRIORITY</span><br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">331.30</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill nit">Under NIT Vetting</span></td>
+      <td class="status">File with Sh Jainendra Chhabra/Fin Dtd 28.12.26</td>
+      <td class="remarks">L1 : 331 , MITRATECH , KERALA
+L2 : 349 , HAEFELY, SWITZERLAND</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_Consultancy.pdf" target="_blank" rel="noopener" title="E_Consultancy.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_Consultancy.pdf" target="_blank" rel="noopener" title="S_Consultancy.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-1')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-1')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">2</td>
+      <td class="desc">5000kV, 750 KJ Impulse Generator System<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">3,382.34</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 3468 , HIGHVOLT, GERMANY
+L2 : 3836 , HAEFELY, SWITZERLAND</td>
+      <td class="docs"><a class="doclink spec" href="PDFs/5000kV_SPECS_TENDER.pdf" target="_blank" rel="noopener" title="5000kV_SPECS_TENDER.pdf">Specification</a><a class="doclink est" href="PDFs/E_5000IG.pdf" target="_blank" rel="noopener" title="E_5000IG.pdf">Estimate</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-2')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-2')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">3</td>
+      <td class="desc">Three Phase Loss Measurement System<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">1,418.00</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 1418 , MILLP, DELHI (MI, CANADA)
+L2 : 1558 , HAEFELY, SWITZERLAND</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_LMS.pdf" target="_blank" rel="noopener" title="E_LMS.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_LMS.pdf" target="_blank" rel="noopener" title="S_LMS.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-3')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-3')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">4</td>
+      <td class="desc">1200 kV AC Voltage Divider with measuring system<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">301.99</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 309.72 , HIGHVOLT, GERMANY
+L2 : 384.02 , HAEFELY, SWITZERLAND</td>
+      <td class="docs"><a class="doclink spec" href="PDFs/S_1200.pdf" target="_blank" rel="noopener" title="S_1200.pdf">Specification</a><a class="doclink est" href="PDFs/E_1200.pdf" target="_blank" rel="noopener" title="E_1200.pdf">Estimate</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-4')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-4')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">5</td>
+      <td class="desc">Construction of 1200kV Ultra High Voltage Lab<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">1,688.00</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 1688, MITRATECH, KERALA
+L2 : 3600 , KVTEK, GURGAON</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_Construction.pdf" target="_blank" rel="noopener" title="E_Construction.pdf">Estimate</a><a class="doclink spec" href="PDFs/LAB%20CONSTRUCTION_12_months_Wall_Bushings.pdf" target="_blank" rel="noopener" title="LAB CONSTRUCTION_12_months_Wall_Bushings.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-5')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-5')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">6</td>
+      <td class="desc">15 MVA, 100-200 Hz Motor Generator (MG) Set<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">1,420.46</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">LPP : BHEL, Jhansi
+L1: INNOMOTICS, MUMBAI
+L2 : MITRATECH, KERALA</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_15MVA.pdf" target="_blank" rel="noopener" title="E_15MVA.pdf">Estimate</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-6')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-6')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">7</td>
+      <td class="desc">30 MVA, 50 Hz Motor Generator (MG) Set<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">4,054.87</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">20% reduction in BO considered
+L1: INNOMOTICS, MUMBAI
+L2 : MITRATECH, KERALA</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_30%20MVA.pdf" target="_blank" rel="noopener" title="E_30 MVA.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_30MVA.pdf" target="_blank" rel="noopener" title="S_30MVA.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-7')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-7')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">8</td>
+      <td class="desc">20 MVA (11/30-300kV, 1-Phase) Testing Transformer<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">3</td>
+      <td class="num">1,540.56</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">Offer by TRE</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_20MVA%20TT.pdf" target="_blank" rel="noopener" title="E_20MVA TT.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_20%20MVA.PDF" target="_blank" rel="noopener" title="S_20 MVA.PDF">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-8')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-8')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">9</td>
+      <td class="desc">475 MVA (245/1960kV, 1-Phase) Testing Transformer<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">5,011.53</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">Offer by TRE</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_475MVA%20TT.pdf" target="_blank" rel="noopener" title="E_475MVA TT.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_475%20MVA.PDF" target="_blank" rel="noopener" title="S_475 MVA.PDF">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-9')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-9')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">10</td>
+      <td class="desc">3.3 MVAr Reactors<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">3</td>
+      <td class="num">195.69</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">Offer by TRE</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_3.3MVAR%20REACTOR.pdf" target="_blank" rel="noopener" title="E_3.3MVAR REACTOR.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_REACTOR.pdf" target="_blank" rel="noopener" title="S_REACTOR.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-10')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-10')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">11</td>
+      <td class="desc">Capacitor Banks<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">2</td>
+      <td class="num">995.26</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">Offer by TRE</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_CAP%20BANK.pdf" target="_blank" rel="noopener" title="E_CAP BANK.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_capbank.pdf" target="_blank" rel="noopener" title="S_capbank.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-11')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-11')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">12</td>
+      <td class="desc">11kV VACUUM CIRCUIT BREAKER<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">168.49</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">Offer by SCS</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_11KV%20VCB.pdf" target="_blank" rel="noopener" title="E_11KV VCB.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_VCB.pdf" target="_blank" rel="noopener" title="S_VCB.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-12')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-12')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">13</td>
+      <td class="desc">Supply, Erection and Commissioning of Test plant items<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">2,718.25</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 2210, UNIVERSAL TRANSFORMERS INFRA PVT LTD, BHOPAL
+L2 : 3101, COMPETENT ELECTRIC SYSTEM, BHOPAL</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_TEST%20PLANT.pdf" target="_blank" rel="noopener" title="E_TEST PLANT.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_TEST%20PLANT%20WITHOUT%2010.9.pdf" target="_blank" rel="noopener" title="S_TEST PLANT WITHOUT 10.9.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-13')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-13')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">14</td>
+      <td class="desc">Digital Partial Discharge Measurement System (PDMS) for Power Transformer &amp; Shunt Reactor<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">135.26</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 135.26 , OMICRON, DELHI
+L2 : 189.81 , SM SYSTEMS (OEM: HAEFELY, SWITZERLAND)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_PDMS.pdf" target="_blank" rel="noopener" title="E_PDMS.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_PDMS.pdf" target="_blank" rel="noopener" title="S_PDMS.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-14')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-14')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">15</td>
+      <td class="desc">100A Winding Resistance Meter<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">2</td>
+      <td class="num">102.36</td>
+      <td class="stage-cell"><div class="prev-done tendered">✓ Tendering completed</div></td>
+      <td class="status"><span class="gem-highlight">GEM/2026/B/8423746,Due 12.01.27</span></td>
+      <td class="remarks">L1 : 102.36 , NEXTGEN EQUIPMENT, VADODARA (OEM : RAYTECH, SWITZERLAND)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_WRM.pdf" target="_blank" rel="noopener" title="E_WRM.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_WRM.pdf" target="_blank" rel="noopener" title="S_WRM.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-15')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-15')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">16</td>
+      <td class="desc">Integrated Variable Frequency Capacitance and Tan Delta Meter with internal source<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">3</td>
+      <td class="num">164.83</td>
+      <td class="stage-cell"><div class="prev-done tendered">✓ Tendering completed</div></td>
+      <td class="status"><span class="gem-highlight">GEM/2026/B/8422296,Due 12.01.27</span></td>
+      <td class="remarks">L1 : 164.83 , SM SYSTEMS (OEM : HAEFELY, SWITZERLAND)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_VFT.pdf" target="_blank" rel="noopener" title="E_VFT.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_VFT.pdf" target="_blank" rel="noopener" title="S_VFT.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-16')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-16')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">17</td>
+      <td class="desc">Elevating Platforms<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">2</td>
+      <td class="num">120.91</td>
+      <td class="stage-cell"><div class="prev-done tendered">✓ Tendering completed</div></td>
+      <td class="status"><span class="gem-highlight">GEM/2026/B/8422296,Due 12.01.27</span></td>
+      <td class="remarks">Based on LPP</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_EP.pdf" target="_blank" rel="noopener" title="E_EP.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_EP.pdf" target="_blank" rel="noopener" title="S_EP.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-17')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-17')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">18</td>
+      <td class="desc">Articulated Boom Lifts<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">2</td>
+      <td class="num">143.01</td>
+      <td class="stage-cell"><div class="prev-done tendered">✓ Tendering completed</div></td>
+      <td class="status"><span class="gem-highlight">GEM/2026/B/8418254,Due 11.01.27</span></td>
+      <td class="remarks">Based on LPP</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_ABL.pdf" target="_blank" rel="noopener" title="E_ABL.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_BOOM%20LIFT.pdf" target="_blank" rel="noopener" title="S_BOOM LIFT.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-18')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-18')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">19</td>
+      <td class="desc">Transformer Oil Gas Analyser (TOGA)<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">95.63</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">Based on LPP</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_TOGA.pdf" target="_blank" rel="noopener" title="E_TOGA.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_TOGA.pdf" target="_blank" rel="noopener" title="S_TOGA.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-19')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-19')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">20</td>
+      <td class="desc">Automatic Oil Tan Delta and Resistivity Measuring Kit<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">69.27</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 69.24 , TMC, INDORE (OEM : BAUR, AUSTRIA)
+L2 : 81.41 , APMAT, BHOPAL (OEM : MEGGER)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_TDR.pdf" target="_blank" rel="noopener" title="E_TDR.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_OTR.pdf" target="_blank" rel="noopener" title="S_OTR.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-20')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-20')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">21</td>
+      <td class="desc">Ratio Meter<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">3</td>
+      <td class="num">15.12</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 15.12 , RTS, GHAZIABAD
+L2 : 39.38 , SM SYSTEMS (OEM : HAEFELY, SWITZERLAND)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_RATIO.pdf" target="_blank" rel="noopener" title="E_RATIO.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_RATIO.pdf" target="_blank" rel="noopener" title="S_RATIO.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-21')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-21')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">22</td>
+      <td class="desc">Sweep Frequency Response Analysis (SFRA) Meter<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">2</td>
+      <td class="num">43.26</td>
+      <td class="stage-cell"><div class="prev-done tendered">✓ Tendering completed</div></td>
+      <td class="status"><span class="gem-highlight">GEM/2026/B/8430994,Due 13.01.27</span></td>
+      <td class="remarks">L1 : 43.26 , JAISHREE, BHOPAL (OEM : PDIC, USA)
+L2 : 63.96 , APMAT, BHOPAL (OEM : MEGGER)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_SFRA.pdf" target="_blank" rel="noopener" title="E_SFRA.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_SFRA.pdf" target="_blank" rel="noopener" title="S_SFRA.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-22')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-22')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">23</td>
+      <td class="desc">Insulation Resistance Meter<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">4</td>
+      <td class="num">22.56</td>
+      <td class="stage-cell"><div class="prev-done tendered">✓ Tendering completed</div></td>
+      <td class="status"><span class="gem-highlight">GEM/2026/B/8428236,Due 14.01.27</span></td>
+      <td class="remarks">L1 : 22.56 , SONEL INSTRUMENTS, CHENNAI
+L2 : 51.02 , APMAT, BHOPAL (OEM : MEGGER)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_IR.pdf" target="_blank" rel="noopener" title="E_IR.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_IR.pdf" target="_blank" rel="noopener" title="S_IR.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-23')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-23')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">24</td>
+      <td class="desc">Portable Handheld Thermovision Camera<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">2</td>
+      <td class="num">16.11</td>
+      <td class="stage-cell"><div class="prev-done tendered">✓ Tendering completed</div></td>
+      <td class="status"><span class="gem-highlight">GEM/2026/B/8437298,Due 14.01.27</span></td>
+      <td class="remarks">LPP : TECHNICAL SYSTEMS, BHOPAL
+L1 : 21.10 , SONEL INSTRUMENTS, CHENNAI
+L2 : 45.14 , APMAT, BHOPAL (OEM : MEGGER)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_thermovision.pdf" target="_blank" rel="noopener" title="E_thermovision.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_THERMOVISION.pdf" target="_blank" rel="noopener" title="S_THERMOVISION.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-24')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-24')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">25</td>
+      <td class="desc">Automatic Oil Breakdown (BDV) Test Set<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">16.08</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 16.08 , TMC, INDORE (OEM : BAUR, AUSTRIA)
+L2 : 16.45 , APMAT, BHOPAL (OEM : MEGGER)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_BDV.pdf" target="_blank" rel="noopener" title="E_BDV.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_BDV.pdf" target="_blank" rel="noopener" title="S_BDV.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-25')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-25')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">26</td>
+      <td class="desc">Ductable Dehumidifier for UHV Lab in 1200kV Block<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">147.51</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 147.51 , BRY-AIR (ASIA) LTD, GURUGRAM
+L2 : 211.96 , INTEGRATED COOLING SOLUTIONS, DELHI</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_DEHIMIDIFIER.pdf" target="_blank" rel="noopener" title="E_DEHIMIDIFIER.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_DEHUM.pdf" target="_blank" rel="noopener" title="S_DEHUM.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-26')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-26')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">27</td>
+      <td class="desc">Passenger Lift (G+6)<br><span class="prop-badge">1200 kV UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">19.65</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 19.65 , SCHINDLER ELEVATORS, BHOPAL
+L2 : 26.08 , SANJAY RAGHAV, BHOPAL (OEM : OTIS)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_LIFT.pdf" target="_blank" rel="noopener" title="E_LIFT.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_LIFT.pdf" target="_blank" rel="noopener" title="S_LIFT.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('1200-27')">Edit</button>
+          <button class="small" onclick="deleteItem('1200-27')">Delete</button>
+        </div>
+      </td>
+    </tr><tr class="group-sep existing"><td colspan="9">Existing UHV Lab</td></tr><tr>
+      <td class="num">1</td>
+      <td class="desc">1000 kV AC Voltage Divider with Measuring System<br><span class="prop-badge existing">Existing UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">116.33</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 116.33 , HVTS,FRANCE
+L2 : 349.04 , HAEFELY,SWITZERLAND</td>
+      <td class="docs"><a class="doclink spec" href="PDFs/S_1000KV%20DIVIDER.pdf" target="_blank" rel="noopener" title="S_1000KV DIVIDER.pdf">Specification</a><a class="doclink est" href="PDFs/E_1000kv.pdf" target="_blank" rel="noopener" title="E_1000kv.pdf">Estimate</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('ex-1')">Edit</button>
+          <button class="small" onclick="deleteItem('ex-1')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">2</td>
+      <td class="desc">Refurbishment of LMS(40/C/2065) by restoration of 66kV test point<br><span class="prop-badge existing">Existing UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">226.84</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">OEM : MI , CANADA</td>
+      <td class="docs"><a class="doclink spec" href="PDFs/S_66KV%20TEST%20POINT.pdf" target="_blank" rel="noopener" title="S_66KV TEST POINT.pdf">Specification</a><a class="doclink est" href="PDFs/E_66KV.pdf" target="_blank" rel="noopener" title="E_66KV.pdf">Estimate</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('ex-2')">Edit</button>
+          <button class="small" onclick="deleteItem('ex-2')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">3</td>
+      <td class="desc">Refurbishment of 3MV Impulse Generator by replacement of Highest Resolution Impulse Analysing System (HIAS)<br><span class="prop-badge existing">Existing UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">258.47</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">OEM : HAEFELY,SWITZERLAND</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_HIAS.pdf" target="_blank" rel="noopener" title="E_HIAS.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_HIAS.pdf" target="_blank" rel="noopener" title="S_HIAS.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('ex-3')">Edit</button>
+          <button class="small" onclick="deleteItem('ex-3')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">4</td>
+      <td class="desc">Digital Partial Discharge Measurement System (PDMS) for Power Transformer &amp; Shunt Reactor<br><span class="prop-badge existing">Existing UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">135.26</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 135.26 , OMICRON, Delhi
+L2 : 384.02 , SM Systems(Haefely)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_PDMS.pdf" target="_blank" rel="noopener" title="E_PDMS.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_PDMS.pdf" target="_blank" rel="noopener" title="S_PDMS.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('ex-4')">Edit</button>
+          <button class="small" onclick="deleteItem('ex-4')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">5</td>
+      <td class="desc">Supply and E&amp;C of 235.2MVAr,124.7kV,3-Phase Capacitor Bank consisting of 336 Nos 700KVAr,9kV Capacitor Units<br><span class="prop-badge existing">Existing UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">560.11</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1: 560.11; Supply : BHEL Bhopal (CPM)
+&amp; E&amp;C : Universal ,Bhopal
+L2: 572.65; Supply : BHEL Bhopal (CPM)
+&amp; E&amp;C : Competent Electric ,Bhopal</td>
+      <td class="docs"><a class="doclink spec" href="PDFs/s_existing%20cap%20bank.pdf" target="_blank" rel="noopener" title="s_existing cap bank.pdf">Specification</a><a class="doclink est" href="PDFs/E_existing%20cap%20bank.pdf" target="_blank" rel="noopener" title="E_existing cap bank.pdf">Estimate</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('ex-5')">Edit</button>
+          <button class="small" onclick="deleteItem('ex-5')">Delete</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td class="num">6</td>
+      <td class="desc">Automatic Oil Tan Delta and Resistivity Measuring Kit<br><span class="prop-badge existing">Existing UHV Lab</span></td>
+      <td class="num">1</td>
+      <td class="num">69.27</td>
+      <td class="stage-cell"><div class="prev-done">✓ Estimate vetted</div><br><span class="pill active">Under Tendering</span></td>
+      <td class="status">Estimate vetted and under tendering</td>
+      <td class="remarks">L1 : 69.24 ,TMC,Indore (OEM : Baur, Austria)
+L2 : 81.41 ,APMAT, Bhopal (OEM : MEGGER)</td>
+      <td class="docs"><a class="doclink est" href="PDFs/E_TDR.pdf" target="_blank" rel="noopener" title="E_TDR.pdf">Estimate</a><a class="doclink spec" href="PDFs/S_OTR.pdf" target="_blank" rel="noopener" title="S_OTR.pdf">Specification</a></td>
+      <td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('ex-6')">Edit</button>
+          <button class="small" onclick="deleteItem('ex-6')">Delete</button>
+        </div>
+      </td>
+    </tr></tbody>
+    </table>
+  </div>
+
+  <section class="panel ref-docs" id="refDocsSection">
+    <h2>Reference documents</h2>
+    <div class="ref-list" id="refList">
+    <div class="ref-item">
+      <div class="ref-title">1) Minutes of Meeting , Specification Review Committee</div>
+      <div class="ref-actions">
+        <label class="btn small" style="display:inline-block">
+          ＋ Upload PDF
+          <input type="file" accept="application/pdf,.pdf" hidden="" onchange="uploadRefDoc(0, this)">
+        </label>
+      </div>
+      <div class="ref-files">
+        
+          <div class="ref-file-row">
+            <a class="doclink spec" href="PDFs/SRC%20MoM.pdf" target="_blank" rel="noopener" title="SRC MoM.pdf">SRC MoM.pdf</a>
+            <button class="small" onclick="removeRefDoc(0, 0)">Remove</button>
+          </div>
+        
+      </div>
+    </div>
+  
+    <div class="ref-item">
+      <div class="ref-title">2) DTC Approval</div>
+      <div class="ref-actions">
+        <label class="btn small" style="display:inline-block">
+          ＋ Upload PDF
+          <input type="file" accept="application/pdf,.pdf" hidden="" onchange="uploadRefDoc(1, this)">
+        </label>
+      </div>
+      <div class="ref-files">
+        
+          <div class="ref-file-row">
+            <a class="doclink spec" href="PDFs/DTC%20Note.pdf" target="_blank" rel="noopener" title="DTC Note.pdf">DTC Note.pdf</a>
+            <button class="small" onclick="removeRefDoc(1, 0)">Remove</button>
+          </div>
+        
+      </div>
+    </div>
+  
+    <div class="ref-item">
+      <div class="ref-title">3) Advance Action Approval</div>
+      <div class="ref-actions">
+        <label class="btn small" style="display:inline-block">
+          ＋ Upload PDF
+          <input type="file" accept="application/pdf,.pdf" hidden="" onchange="uploadRefDoc(2, this)">
+        </label>
+      </div>
+      <div class="ref-files">
+        
+          <div class="ref-file-row">
+            <a class="doclink spec" href="PDFs/Advance%20Action%20Approval.pdf" target="_blank" rel="noopener" title="Advance Action Approval.pdf">Advance Action Approval.pdf</a>
+            <button class="small" onclick="removeRefDoc(2, 0)">Remove</button>
+          </div>
+        
+      </div>
+    </div>
+  </div>
+  </section>
+</main>
+
+<div class="modalback" id="modalback">
+  <div class="modal">
+    <div class="modalhead">
+      <h2 id="modalTitle">Edit CAPEX item</h2>
+      <button id="closeModal">✕</button>
+    </div>
+    <div class="formgrid">
+      <div class="field"><label>Proposal</label>
+        <select id="fProposal">
+          <option value="1200 kV UHV Lab">1200 kV UHV Lab</option>
+          <option value="Existing UHV Lab">Existing UHV Lab</option>
+        </select>
+      </div>
+      <div class="field"><label>Item number (S.N.)</label><input id="fSn" type="number" min="1"></div>
+      <div class="field full"><label>Description</label><input id="fDesc"></div>
+      <div class="field"><label>Quantity</label><input id="fQty" type="number" min="0" step="any"></div>
+      <div class="field"><label>Estimated value (₹ lakh)</label><input id="fValue" type="number" min="0" step="0.01"></div>
+      <div class="field full"><label>Stage</label><select id="fStage"><option value="Not started">Not started</option><option value="Under Estimate Vetting">Under Estimate Vetting</option><option value="Tendering">Under Tendering</option><option value="Tendered">Tendered</option><option value="Technical evaluation">Under Technical evaluation</option><option value="Commercial evaluation">Under Commercial evaluation</option><option value="PO / Award">Under PO / Award</option><option value="Supply / Execution">Under Supply / Execution</option><option value="Completed">Completed</option></select></div>
+      <div class="field full"><label>Tender ID / Due Date</label><textarea id="fStatus" rows="2" placeholder="e.g. Tender ID / Due Date"></textarea></div>
+      <div class="field full"><label>Remarks / L1-L2 / vendor details</label><textarea id="fRemarks" rows="5"></textarea></div>
+      <div class="field">
+        <label>Attach Specifications PDF(s) (PDFs/ subfolder)</label>
+        <input type="file" id="fFilesSpec" accept="application/pdf,.pdf" multiple="">
+      </div>
+      <div class="field">
+        <label>Attach Estimate PDF(s) (PDFs/ subfolder)</label>
+        <input type="file" id="fFilesEst" accept="application/pdf,.pdf" multiple="">
+      </div>
+      <div class="field full">
+        <div id="existingDocs" class="docsbox"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:3px 0"><span><span class="doc-tag est">Estimate</span>E_30 MVA.pdf</span><button class="small" onclick="removeDoc('1200-7',0)">Remove</button></div></div>
+      </div>
+    </div>
+    <div class="modalfoot">
+      <button id="cancelBtn">Cancel</button>
+      <button class="primary" id="saveBtn">Save item</button>
+    </div>
+  </div>
+</div>
+
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-box">
+    <h3>Unlock Edit / Delete</h3>
+    <p>Enter password to enable Edit and Delete actions.</p>
+    <input type="password" id="authPwd" placeholder="Enter password" autocomplete="off">
+    <div class="auth-err" id="authErr"></div>
+    <div class="modalfoot">
+      <button id="authCancelBtn">Cancel</button>
+      <button class="primary" id="authSubmitBtn">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Item saved. Click 'Save Shared HTML' to update the shared folder file.</div>
+
+<script>
+const STAGES = [
+  "Not started",
+  "Under Estimate Vetting",
+  "NIT Vetting",
+  "Tendering",
+  "Tendered",
+  "Technical evaluation",
+  "Commercial evaluation",
+  "PO / Award",
+  "Supply / Execution",
+  "Completed"
+];
+
+const DEFAULT_STATUS = "";
+
+function saveItems(){
+  try {
+    const data = items.map(x => ({
+      ...x,
+      docs: (x.docs || []).map(d => ({
+        name: d.name,
+        category: d.category || "Specifications",
+        url: d.url && !d.url.startsWith("blob:") ? d.url : ("PDFs/" + encodeURIComponent(d.name))
+      }))
+    }));
+    localStorage.setItem("uhv_capex_items", JSON.stringify(data));
+  } catch (e) {}
+}
+
+let items = [{"id":"1200-1","proposal":"1200 kV UHV Lab","sn":1,"qty":1,"desc":"Consultancy for Ultra High Voltage Laboratory","value":331.3,"stage":"NIT Vetting","status":"File with Sh Jainendra Chhabra/Fin Dtd 28.12.26","remarks":"L1 : 331 , MITRATECH , KERALA\nL2 : 349 , HAEFELY, SWITZERLAND","docs":[{"name":"E_Consultancy.pdf","category":"Estimate","url":"PDFs/E_Consultancy.pdf"},{"name":"S_Consultancy.pdf","category":"Specifications","url":"PDFs/S_Consultancy.pdf"}]},{"id":"1200-2","proposal":"1200 kV UHV Lab","sn":2,"qty":1,"desc":"5000kV, 750 KJ Impulse Generator System","value":3382.34,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 3468 , HIGHVOLT, GERMANY\nL2 : 3836 , HAEFELY, SWITZERLAND","docs":[{"name":"5000kV_SPECS_TENDER.pdf","category":"Specifications","url":"PDFs/5000kV_SPECS_TENDER.pdf"},{"name":"E_5000IG.pdf","category":"Estimate","url":"PDFs/E_5000IG.pdf"}]},{"id":"1200-3","proposal":"1200 kV UHV Lab","sn":3,"qty":1,"desc":"Three Phase Loss Measurement System","value":1418,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 1418 , MILLP, DELHI (MI, CANADA)\nL2 : 1558 , HAEFELY, SWITZERLAND","docs":[{"name":"E_LMS.pdf","category":"Estimate","url":"PDFs/E_LMS.pdf"},{"name":"S_LMS.pdf","category":"Specifications","url":"PDFs/S_LMS.pdf"}]},{"id":"1200-4","proposal":"1200 kV UHV Lab","sn":4,"qty":1,"desc":"1200 kV AC Voltage Divider with measuring system","value":301.99,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 309.72 , HIGHVOLT, GERMANY\nL2 : 384.02 , HAEFELY, SWITZERLAND","docs":[{"name":"S_1200.pdf","category":"Specifications","url":"PDFs/S_1200.pdf"},{"name":"E_1200.pdf","category":"Estimate","url":"PDFs/E_1200.pdf"}]},{"id":"1200-6","proposal":"1200 kV UHV Lab","sn":6,"qty":1,"desc":"15 MVA, 100-200 Hz Motor Generator (MG) Set","value":1420.46,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"LPP : BHEL, Jhansi\nL1: INNOMOTICS, MUMBAI\nL2 : MITRATECH, KERALA","docs":[{"name":"E_15MVA.pdf","category":"Estimate","url":"PDFs/E_15MVA.pdf"}]},{"id":"1200-5","proposal":"1200 kV UHV Lab","sn":5,"qty":1,"desc":"Construction of 1200kV Ultra High Voltage Lab","value":1688,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 1688, MITRATECH, KERALA\nL2 : 3600 , KVTEK, GURGAON","docs":[{"name":"E_Construction.pdf","category":"Estimate","url":"PDFs/E_Construction.pdf"},{"name":"LAB CONSTRUCTION_12_months_Wall_Bushings.pdf","category":"Specifications","url":"PDFs/LAB%20CONSTRUCTION_12_months_Wall_Bushings.pdf"}]},{"id":"1200-10","proposal":"1200 kV UHV Lab","sn":10,"qty":3,"desc":"3.3 MVAr Reactors","value":195.69,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"Offer by TRE","docs":[{"name":"E_3.3MVAR REACTOR.pdf","category":"Estimate","url":"PDFs/E_3.3MVAR%20REACTOR.pdf"},{"name":"S_REACTOR.pdf","category":"Specifications","url":"PDFs/S_REACTOR.pdf"}]},{"id":"1200-13","proposal":"1200 kV UHV Lab","sn":13,"qty":1,"desc":"Supply, Erection and Commissioning of Test plant items","value":2718.25,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 2210, UNIVERSAL TRANSFORMERS INFRA PVT LTD, BHOPAL\nL2 : 3101, COMPETENT ELECTRIC SYSTEM, BHOPAL","docs":[{"name":"E_TEST PLANT.pdf","category":"Estimate","url":"PDFs/E_TEST%20PLANT.pdf"},{"name":"S_TEST PLANT WITHOUT 10.9.pdf","category":"Specifications","url":"PDFs/S_TEST%20PLANT%20WITHOUT%2010.9.pdf"}]},{"id":"1200-12","proposal":"1200 kV UHV Lab","sn":12,"qty":1,"desc":"11kV VACUUM CIRCUIT BREAKER","value":168.49,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"Offer by SCS","docs":[{"name":"E_11KV VCB.pdf","category":"Estimate","url":"PDFs/E_11KV%20VCB.pdf"},{"name":"S_VCB.pdf","category":"Specifications","url":"PDFs/S_VCB.pdf"}]},{"id":"1200-19","proposal":"1200 kV UHV Lab","sn":19,"qty":1,"desc":"Transformer Oil Gas Analyser (TOGA)","value":95.63,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"Based on LPP","docs":[{"name":"E_TOGA.pdf","category":"Estimate","url":"PDFs/E_TOGA.pdf"},{"name":"S_TOGA.pdf","category":"Specifications","url":"PDFs/S_TOGA.pdf"}]},{"id":"1200-20","proposal":"1200 kV UHV Lab","sn":20,"qty":1,"desc":"Automatic Oil Tan Delta and Resistivity Measuring Kit","value":69.27,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 69.24 , TMC, INDORE (OEM : BAUR, AUSTRIA)\nL2 : 81.41 , APMAT, BHOPAL (OEM : MEGGER)","docs":[{"name":"E_TDR.pdf","category":"Estimate","url":"PDFs/E_TDR.pdf"},{"name":"S_OTR.pdf","category":"Specifications","url":"PDFs/S_OTR.pdf"}]},{"id":"ex-6","proposal":"Existing UHV Lab","sn":6,"qty":1,"desc":"Automatic Oil Tan Delta and Resistivity Measuring Kit","value":69.27,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 69.24 ,TMC,Indore (OEM : Baur, Austria)\nL2 : 81.41 ,APMAT, Bhopal (OEM : MEGGER)","docs":[{"name":"E_TDR.pdf","category":"Estimate","url":"PDFs/E_TDR.pdf"},{"name":"S_OTR.pdf","category":"Specifications","url":"PDFs/S_OTR.pdf"}]},{"id":"1200-26","proposal":"1200 kV UHV Lab","sn":26,"qty":1,"desc":"Ductable Dehumidifier for UHV Lab in 1200kV Block","value":147.51,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 147.51 , BRY-AIR (ASIA) LTD, GURUGRAM\nL2 : 211.96 , INTEGRATED COOLING SOLUTIONS, DELHI","docs":[{"name":"E_DEHIMIDIFIER.pdf","category":"Estimate","url":"PDFs/E_DEHIMIDIFIER.pdf"},{"name":"S_DEHUM.pdf","category":"Specifications","url":"PDFs/S_DEHUM.pdf"}]},{"id":"1200-27","proposal":"1200 kV UHV Lab","sn":27,"qty":1,"desc":"Passenger Lift (G+6)","value":19.65,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 19.65 , SCHINDLER ELEVATORS, BHOPAL\nL2 : 26.08 , SANJAY RAGHAV, BHOPAL (OEM : OTIS)","docs":[{"name":"E_LIFT.pdf","category":"Estimate","url":"PDFs/E_LIFT.pdf"},{"name":"S_LIFT.pdf","category":"Specifications","url":"PDFs/S_LIFT.pdf"}]},{"id":"1200-14","proposal":"1200 kV UHV Lab","sn":14,"qty":1,"desc":"Digital Partial Discharge Measurement System (PDMS) for Power Transformer & Shunt Reactor","value":135.26,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 135.26 , OMICRON, DELHI\nL2 : 189.81 , SM SYSTEMS (OEM: HAEFELY, SWITZERLAND)","docs":[{"name":"E_PDMS.pdf","category":"Estimate","url":"PDFs/E_PDMS.pdf"},{"name":"S_PDMS.pdf","category":"Specifications","url":"PDFs/S_PDMS.pdf"}]},{"id":"ex-4","proposal":"Existing UHV Lab","sn":4,"qty":1,"desc":"Digital Partial Discharge Measurement System (PDMS) for Power Transformer & Shunt Reactor","value":135.26,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 135.26 , OMICRON, Delhi\nL2 : 384.02 , SM Systems(Haefely)","docs":[{"name":"E_PDMS.pdf","category":"Estimate","url":"PDFs/E_PDMS.pdf"},{"name":"S_PDMS.pdf","category":"Specifications","url":"PDFs/S_PDMS.pdf"}]},{"id":"1200-8","proposal":"1200 kV UHV Lab","sn":8,"qty":3,"desc":"20 MVA (11/30-300kV, 1-Phase) Testing Transformer","value":1540.56,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"Offer by TRE","docs":[{"name":"E_20MVA TT.pdf","category":"Estimate","url":"PDFs/E_20MVA%20TT.pdf"},{"name":"S_20 MVA.PDF","category":"Specifications","url":"PDFs/S_20%20MVA.PDF"}]},{"id":"1200-9","proposal":"1200 kV UHV Lab","sn":9,"qty":1,"desc":"475 MVA (245/1960kV, 1-Phase) Testing Transformer","value":5011.53,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"Offer by TRE","docs":[{"name":"E_475MVA TT.pdf","category":"Estimate","url":"PDFs/E_475MVA%20TT.pdf"},{"name":"S_475 MVA.PDF","category":"Specifications","url":"PDFs/S_475%20MVA.PDF"}]},{"id":"1200-25","proposal":"1200 kV UHV Lab","sn":25,"qty":1,"desc":"Automatic Oil Breakdown (BDV) Test Set","value":16.08,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 16.08 , TMC, INDORE (OEM : BAUR, AUSTRIA)\nL2 : 16.45 , APMAT, BHOPAL (OEM : MEGGER)","docs":[{"name":"E_BDV.pdf","category":"Estimate","url":"PDFs/E_BDV.pdf"},{"name":"S_BDV.pdf","category":"Specifications","url":"PDFs/S_BDV.pdf"}]},{"id":"1200-11","proposal":"1200 kV UHV Lab","sn":11,"qty":2,"desc":"Capacitor Banks","value":995.26,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"Offer by TRE","docs":[{"name":"E_CAP BANK.pdf","category":"Estimate","url":"PDFs/E_CAP%20BANK.pdf"},{"name":"S_capbank.pdf","category":"Specifications","url":"PDFs/S_capbank.pdf"}]},{"id":"ex-5","proposal":"Existing UHV Lab","sn":5,"qty":1,"desc":"Supply and E&C of 235.2MVAr,124.7kV,3-Phase Capacitor Bank consisting of 336 Nos 700KVAr,9kV Capacitor Units","value":560.11,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1: 560.11; Supply : BHEL Bhopal (CPM)\n& E&C : Universal ,Bhopal\nL2: 572.65; Supply : BHEL Bhopal (CPM)\n& E&C : Competent Electric ,Bhopal","docs":[{"name":"s_existing cap bank.pdf","category":"Specifications","url":"PDFs/s_existing%20cap%20bank.pdf"},{"name":"E_existing cap bank.pdf","category":"Estimate","url":"PDFs/E_existing%20cap%20bank.pdf"}]},{"id":"ex-1","proposal":"Existing UHV Lab","sn":1,"qty":1,"desc":"1000 kV AC Voltage Divider with Measuring System","value":116.33,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 116.33 , HVTS,FRANCE\nL2 : 349.04 , HAEFELY,SWITZERLAND","docs":[{"name":"S_1000KV DIVIDER.pdf","category":"Specifications","url":"PDFs/S_1000KV%20DIVIDER.pdf"},{"name":"E_1000kv.pdf","category":"Estimate","url":"PDFs/E_1000kv.pdf"}]},{"id":"1200-17","proposal":"1200 kV UHV Lab","sn":17,"qty":2,"desc":"Elevating Platforms","value":120.91,"stage":"Tendered","status":"GEM/2026/B/8422296,Due 12.01.27","remarks":"Based on LPP","docs":[{"name":"E_EP.pdf","category":"Estimate","url":"PDFs/E_EP.pdf"},{"name":"S_EP.pdf","category":"Specifications","url":"PDFs/S_EP.pdf"}]},{"id":"1200-18","proposal":"1200 kV UHV Lab","sn":18,"qty":2,"desc":"Articulated Boom Lifts","value":143.01,"stage":"Tendered","status":"GEM/2026/B/8418254,Due 11.01.27","remarks":"Based on LPP","docs":[{"name":"E_ABL.pdf","category":"Estimate","url":"PDFs/E_ABL.pdf"},{"name":"S_BOOM LIFT.pdf","category":"Specifications","url":"PDFs/S_BOOM%20LIFT.pdf"}]},{"id":"ex-3","proposal":"Existing UHV Lab","sn":3,"qty":1,"desc":"Refurbishment of 3MV Impulse Generator by replacement of Highest Resolution Impulse Analysing System (HIAS)","value":258.47,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"OEM : HAEFELY,SWITZERLAND","docs":[{"name":"E_HIAS.pdf","category":"Estimate","url":"PDFs/E_HIAS.pdf"},{"name":"S_HIAS.pdf","category":"Specifications","url":"PDFs/S_HIAS.pdf"}]},{"id":"ex-2","proposal":"Existing UHV Lab","sn":2,"qty":1,"desc":"Refurbishment of LMS(40/C/2065) by restoration of 66kV test point","value":226.84,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"OEM : MI , CANADA","docs":[{"name":"S_66KV TEST POINT.pdf","category":"Specifications","url":"PDFs/S_66KV%20TEST%20POINT.pdf"},{"name":"E_66KV.pdf","category":"Estimate","url":"PDFs/E_66KV.pdf"}]},{"id":"1200-21","proposal":"1200 kV UHV Lab","sn":21,"qty":3,"desc":"Ratio Meter","value":15.12,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"L1 : 15.12 , RTS, GHAZIABAD\nL2 : 39.38 , SM SYSTEMS (OEM : HAEFELY, SWITZERLAND)","docs":[{"name":"E_RATIO.pdf","category":"Estimate","url":"PDFs/E_RATIO.pdf"},{"name":"S_RATIO.pdf","category":"Specifications","url":"PDFs/S_RATIO.pdf"}]},{"id":"1200-22","proposal":"1200 kV UHV Lab","sn":22,"qty":2,"desc":"Sweep Frequency Response Analysis (SFRA) Meter","value":43.26,"stage":"Tendered","status":"GEM/2026/B/8430994,Due 13.01.27","remarks":"L1 : 43.26 , JAISHREE, BHOPAL (OEM : PDIC, USA)\nL2 : 63.96 , APMAT, BHOPAL (OEM : MEGGER)","docs":[{"name":"E_SFRA.pdf","category":"Estimate","url":"PDFs/E_SFRA.pdf"},{"name":"S_SFRA.pdf","category":"Specifications","url":"PDFs/S_SFRA.pdf"}]},{"id":"1200-23","proposal":"1200 kV UHV Lab","sn":23,"qty":4,"desc":"Insulation Resistance Meter","value":22.56,"stage":"Tendered","status":"GEM/2026/B/8428236,Due 14.01.27","remarks":"L1 : 22.56 , SONEL INSTRUMENTS, CHENNAI\nL2 : 51.02 , APMAT, BHOPAL (OEM : MEGGER)","docs":[{"name":"E_IR.pdf","category":"Estimate","url":"PDFs/E_IR.pdf"},{"name":"S_IR.pdf","category":"Specifications","url":"PDFs/S_IR.pdf"}]},{"id":"1200-24","proposal":"1200 kV UHV Lab","sn":24,"qty":2,"desc":"Portable Handheld Thermovision Camera","value":16.11,"stage":"Tendered","status":"GEM/2026/B/8437298,Due 14.01.27","remarks":"LPP : TECHNICAL SYSTEMS, BHOPAL\nL1 : 21.10 , SONEL INSTRUMENTS, CHENNAI\nL2 : 45.14 , APMAT, BHOPAL (OEM : MEGGER)","docs":[{"name":"E_thermovision.pdf","category":"Estimate","url":"PDFs/E_thermovision.pdf"},{"name":"S_THERMOVISION.pdf","category":"Specifications","url":"PDFs/S_THERMOVISION.pdf"}]},{"id":"1200-15","proposal":"1200 kV UHV Lab","sn":15,"qty":2,"desc":"100A Winding Resistance Meter","value":102.36,"stage":"Tendered","status":"GEM/2026/B/8423746,Due 12.01.27","remarks":"L1 : 102.36 , NEXTGEN EQUIPMENT, VADODARA (OEM : RAYTECH, SWITZERLAND)","docs":[{"name":"E_WRM.pdf","category":"Estimate","url":"PDFs/E_WRM.pdf"},{"name":"S_WRM.pdf","category":"Specifications","url":"PDFs/S_WRM.pdf"}]},{"id":"1200-16","proposal":"1200 kV UHV Lab","sn":16,"qty":3,"desc":"Integrated Variable Frequency Capacitance and Tan Delta Meter with internal source","value":164.83,"stage":"Tendered","status":"GEM/2026/B/8422296,Due 12.01.27","remarks":"L1 : 164.83 , SM SYSTEMS (OEM : HAEFELY, SWITZERLAND)","docs":[{"name":"E_VFT.pdf","category":"Estimate","url":"PDFs/E_VFT.pdf"},{"name":"S_VFT.pdf","category":"Specifications","url":"PDFs/S_VFT.pdf"}]},{"id":"1200-7","proposal":"1200 kV UHV Lab","sn":7,"qty":1,"desc":"30 MVA, 50 Hz Motor Generator (MG) Set","value":4054.87,"stage":"Tendering","status":"Estimate vetted and under tendering","remarks":"20% reduction in BO considered\nL1: INNOMOTICS, MUMBAI\nL2 : MITRATECH, KERALA","docs":[{"name":"E_30 MVA.pdf","category":"Estimate","url":"PDFs/E_30%20MVA.pdf"},{"name":"S_30MVA.pdf","category":"Specifications","url":"PDFs/S_30MVA.pdf"}]}];
+let refDocs = [{"id":"mom-src","title":"1) Minutes of Meeting , Specification Review Committee","files":[{"name":"SRC MoM.pdf","url":"PDFs/SRC%20MoM.pdf"}]},{"id":"dtc-approval","title":"2) DTC Approval","files":[{"name":"DTC Note.pdf","url":"PDFs/DTC%20Note.pdf"}]},{"id":"advance-action","title":"3) Advance Action Approval","files":[{"name":"Advance Action Approval.pdf","url":"PDFs/Advance%20Action%20Approval.pdf"}]}];
+try {
+  const savedRef = localStorage.getItem("uhv_capex_ref_docs");
+  if (savedRef) {
+    const parsedRef = JSON.parse(savedRef);
+    if (Array.isArray(parsedRef) && parsedRef.length) refDocs = parsedRef;
+  }
+} catch (e) {}
+
+function saveRefDocs(){
+  try {
+    localStorage.setItem("uhv_capex_ref_docs", JSON.stringify(refDocs));
+  } catch (e) {}
+}
+
+let editIndex = null;
+let isEditUnlocked = false;
+let sharedFileHandle = null;
+const EDIT_PASSWORD = "ttx@1234";
+
+const $ = id => document.getElementById(id);
+const money = n => Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+function formatStatusHtml(status){
+  if (!status) return '<span class="empty">Not updated</span>';
+  return esc(status).replace(
+    /(GEM\/[A-Za-z0-9\/-]+(?:\s*,\s*Due\s+[0-9./-]+)?)/gi,
+    '<span class="gem-highlight">$1</span>'
+  );
+}
+
+let toastTimer = null;
+function notify(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+function isNitApplicable(desc){
+  return /consultancy for ultra high voltage laboratory/i.test(desc || "");
+}
+
+function getPrevStage(stage, desc){
+  if (stage === "Not started" || stage === "Under Estimate Vetting") return null;
+  if (stage === "Tendering" && !isNitApplicable(desc)) return "Under Estimate Vetting";
+  const idx = STAGES.indexOf(stage);
+  return idx > 1 ? STAGES[idx - 1] : null;
+}
+
+function formatPrevStageLabel(stage){
+  if (stage === "Under Estimate Vetting") return "Estimate vetted";
+  if (stage === "NIT Vetting") return "NIT vetted";
+  return stage + " completed";
+}
+
+function formatActiveStageLabel(stage){
+  if (stage === "Not started" || stage === "Completed" || stage === "Tendered" || stage === "Under Estimate Vetting") return stage;
+  return "Under " + stage;
+}
+
+function populateStageOptions(desc, selectedStage){
+  const allowed = STAGES.filter(s => s !== "NIT Vetting" || isNitApplicable(desc));
+  $("fStage").innerHTML = allowed.map(s => `<option value="${esc(s)}">${esc(formatActiveStageLabel(s))}</option>`).join("");
+  $("fStage").value = allowed.includes(selectedStage) ? selectedStage : "Tendering";
+}
+
+function render(){
+  const q = $("search").value.toLowerCase();
+  const pf = $("proposalFilter").value;
+  const st = $("stageFilter").value;
+  const sort = $("sort").value;
+
+  const arr = items.filter(x =>
+    (!q || [x.desc, x.status, x.remarks, x.proposal].join(" ").toLowerCase().includes(q)) &&
+    (!pf || x.proposal === pf) &&
+    (!st || x.stage === st)
+  );
+
+  arr.sort((a, b) => {
+    if (sort === "value") return Number(b.value || 0) - Number(a.value || 0);
+    if (sort === "name") return String(a.desc || "").localeCompare(String(b.desc || ""));
+    if (a.proposal !== b.proposal) return a.proposal === "1200 kV UHV Lab" ? -1 : 1;
+    return Number(a.sn || 0) - Number(b.sn || 0);
+  });
+
+  let lastProposal = null;
+  const colSpan = isEditUnlocked ? 9 : 8;
+  $("actionsTh").style.display = isEditUnlocked ? "" : "none";
+  $("tbody").innerHTML = arr.map(x => {
+    let sepHtml = "";
+    if (!pf && sort === "sn" && x.proposal !== lastProposal) {
+      lastProposal = x.proposal;
+      const isExisting = x.proposal === "Existing UHV Lab";
+      const sepLabel = isExisting ? "Existing UHV Lab" : "1200 kV New UHV Lab";
+      sepHtml = `<tr class="group-sep${isExisting ? " existing" : ""}"><td colspan="${colSpan}">${esc(sepLabel)}</td></tr>`;
+    }
+    const prev = getPrevStage(x.stage, x.desc);
+    const prevClass = prev === "NIT Vetting" ? "prev-done nit" : (x.stage === "Tendered" ? "prev-done tendered" : "prev-done");
+    const prevBadge = prev ? `<div class="${prevClass}">✓ ${esc(formatPrevStageLabel(prev))}</div>` : "";
+    const pillClass = (x.stage === "Completed" || x.stage === "Tendered") ? "done" : x.stage === "Not started" ? "pending" : x.stage === "NIT Vetting" ? "nit" : "active";
+    const stagePill = x.stage === "Tendered" && prev
+      ? ""
+      : `${prev ? "<br>" : ""}<span class="pill ${pillClass}">${esc(formatActiveStageLabel(x.stage))}</span>`;
+    const propClass = x.proposal === "Existing UHV Lab" ? "prop-badge existing" : "prop-badge";
+    const woTag = isNitApplicable(x.desc) ? `<span class="wo-badge">WO</span><span class="prio-badge">HIGH PRIORITY</span>` : "";
+    return sepHtml + `<tr>
+      <td class="num">${x.sn}</td>
+      <td class="desc">${esc(x.desc)}${woTag}<br><span class="${propClass}">${esc(x.proposal)}</span></td>
+      <td class="num">${x.qty}</td>
+      <td class="num">${money(x.value)}</td>
+      <td class="stage-cell">${prevBadge}${stagePill}</td>
+      <td class="status">${formatStatusHtml(x.status)}</td>
+      <td class="remarks">${x.remarks ? esc(x.remarks) : '<span class="empty">—</span>'}</td>
+      <td class="docs">${(x.docs || []).map(d => {
+        const isEst = d.category === "Estimate";
+        const label = isEst ? "Estimate" : "Specification";
+        const cls = isEst ? "est" : "spec";
+        return `<a class="doclink ${cls}" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.name)}">${label}</a>`;
+      }).join("") || '<span class="empty">No documents</span>'}</td>
+      ${isEditUnlocked ? `<td class="actions-col">
+        <div class="rowactions">
+          <button class="small" onclick="editItem('${esc(x.id)}')">Edit</button>
+          <button class="small" onclick="deleteItem('${esc(x.id)}')">Delete</button>
+        </div>
+      </td>` : ""}
+    </tr>`;
+  }).join("");
+
+  const totalValCr = "₹" + money(arr.reduce((s, x) => s + Number(x.value || 0), 0) / 100) + " Cr";
+  $("mItems").textContent = arr.length;
+  $("mValue").textContent = totalValCr;
+  $("pItems").textContent = arr.length;
+  $("pValue").textContent = totalValCr;
+  $("mStatus").textContent = arr.filter(x => (x.status || "").trim()).length;
+  $("mDocs").textContent = arr.reduce((s, x) => s + (x.docs || []).length, 0);
+  renderRefDocs();
+}
+
+function renderRefDocs(){
+  const container = $("refList");
+  if (!container) return;
+  container.innerHTML = refDocs.map((r, idx) => `
+    <div class="ref-item">
+      <div class="ref-title">${esc(r.title)}</div>
+      <div class="ref-actions">
+        <label class="btn small" style="display:inline-block">
+          ＋ Upload PDF
+          <input type="file" accept="application/pdf,.pdf" hidden onchange="uploadRefDoc(${idx}, this)">
+        </label>
+      </div>
+      <div class="ref-files">
+        ${(r.files || []).length ? r.files.map((f, fi) => `
+          <div class="ref-file-row">
+            <a class="doclink spec" href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name)}">${esc(f.name)}</a>
+            ${isEditUnlocked ? `<button class="small" onclick="removeRefDoc(${idx}, ${fi})">Remove</button>` : ""}
+          </div>
+        `).join("") : '<span class="empty">No document uploaded</span>'}
+      </div>
+    </div>
+  `).join("");
+}
+
+window.uploadRefDoc = (idx, input) => {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) {
+    notify("Please upload a PDF file.");
+    input.value = "";
+    return;
+  }
+  refDocs[idx].files.push({ name: f.name, url: "PDFs/" + encodeURIComponent(f.name) });
+  saveRefDocs();
+  renderRefDocs();
+  notify("Reference document added. Click 'Save Shared HTML' to update the shared file.");
+  input.value = "";
+};
+
+window.removeRefDoc = (idx, fi) => {
+  refDocs[idx].files.splice(fi, 1);
+  saveRefDocs();
+  renderRefDocs();
+  notify("Reference document removed.");
+};
+
+function openModal(x){
+  $("modalback").classList.add("show");
+  $("modalTitle").textContent = x ? "Edit CAPEX item" : "Add CAPEX item";
+  const prop = x?.proposal ?? ($("proposalFilter").value || "1200 kV UHV Lab");
+  $("fProposal").value = prop;
+  const maxSn = Math.max(0, ...items.filter(i => i.proposal === prop).map(i => i.sn));
+  $("fSn").value = x?.sn ?? (maxSn + 1);
+  $("fQty").value = x?.qty ?? 1;
+  $("fDesc").value = x?.desc ?? "";
+  $("fValue").value = x?.value ?? 0;
+  populateStageOptions(x?.desc ?? "", x?.stage ?? "Tendering");
+  $("fStatus").value = x?.status ?? DEFAULT_STATUS;
+  $("fRemarks").value = x?.remarks ?? "";
+  $("fFilesSpec").value = "";
+  $("fFilesEst").value = "";
+  $("existingDocs").innerHTML = (x?.docs || []).map((d, i) => {
+    const isEst = d.category === "Estimate";
+    const tag = isEst ? '<span class="doc-tag est">Estimate</span>' : '<span class="doc-tag spec">Specifications</span>';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:3px 0"><span>${tag}${esc(d.name)}</span><button class="small" onclick="removeDoc('${esc(x.id)}',${i})">Remove</button></div>`;
+  }).join("") || "No PDFs attached yet.";
+  editIndex = x ? x.id : null;
+}
+
+function closeModal(){ $("modalback").classList.remove("show"); }
+
+window.editItem = id => openModal(items.find(x => x.id === id));
+window.deleteItem = id => {
+  items = items.filter(x => x.id !== id);
+  saveItems();
+  render();
+  notify("Item deleted.");
+};
+window.removeDoc = (id, i) => {
+  const x = items.find(item => item.id === id);
+  if (!x) return;
+  x.docs.splice(i, 1);
+  saveItems();
+  openModal(x);
+  render();
+};
+
+$("fDesc").addEventListener("input", () => populateStageOptions($("fDesc").value, $("fStage").value));
+$("fStatus").addEventListener("input", () => {
+  if (/gem/i.test($("fStatus").value)) {
+    $("fStage").value = "Tendered";
+  }
+});
+$("addBtn").onclick = () => openModal();
+$("closeModal").onclick = $("cancelBtn").onclick = closeModal;
+
+$("saveBtn").onclick = () => {
+  const sn = Number($("fSn").value);
+  const desc = $("fDesc").value.trim();
+  const proposal = $("fProposal").value;
+  if (!sn || !desc) {
+    notify("Enter a valid item number and description.");
+    return;
+  }
+  const statusVal = $("fStatus").value.trim();
+  if (/gem/i.test(statusVal)) {
+    $("fStage").value = "Tendered";
+  }
+  const old = items.find(x => x.id === editIndex);
+  const x = {
+    id: editIndex || (proposal + "::" + sn + "::" + Date.now()),
+    proposal,
+    sn,
+    qty: Number($("fQty").value || 0),
+    desc,
+    value: Number($("fValue").value || 0),
+    stage: $("fStage").value,
+    status: statusVal,
+    remarks: $("fRemarks").value.trim(),
+    docs: old?.docs ? [...old.docs] : []
+  };
+  const specFiles = [...$("fFilesSpec").files];
+  for (const f of specFiles) {
+    if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) continue;
+    x.docs.push({ name: f.name, category: "Specifications", url: "PDFs/" + encodeURIComponent(f.name) });
+  }
+  const estFiles = [...$("fFilesEst").files];
+  for (const f of estFiles) {
+    if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) continue;
+    x.docs.push({ name: f.name, category: "Estimate", url: "PDFs/" + encodeURIComponent(f.name) });
+  }
+  if (editIndex !== null) items = items.filter(i => i.id !== editIndex);
+  items.push(x);
+  saveItems();
+  closeModal();
+  render();
+  notify("Item saved. Click 'Save Shared HTML' to update the shared folder file.");
+};
+
+["search", "proposalFilter", "stageFilter", "sort"].forEach(id => $(id).addEventListener("input", render));
+
+function download(name, data, type){
+  const a = document.createElement("a");
+  const u = URL.createObjectURL(new Blob([data], { type }));
+  a.href = u;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+
+$("saveHtmlBtn").onclick = async () => {
+  const dataToEmbed = items.map(x => ({
+    ...x,
+    docs: (x.docs || []).map(d => ({
+      name: d.name,
+      category: d.category || "Specifications",
+      url: d.url && !d.url.startsWith("blob:") ? d.url : ("PDFs/" + encodeURIComponent(d.name))
+    }))
+  }));
+  const htmlSource = "<!DOCTYPE html>\n" + document.documentElement.outerHTML
+    .replace(
+      /let items = (?:\[[\s\S]*?\];|loadItems\(\);)/,
+      `let items = ${JSON.stringify(dataToEmbed)};`
+    )
+    .replace(
+      /let refDocs = \[[\s\S]*?\];/,
+      `let refDocs = ${JSON.stringify(refDocs)};`
+    )
+    .replace(
+      /id="unlockBtn"[^>]*>[^<]*<\/button>/,
+      'id="unlockBtn" title="Unlock Edit / Delete">🔒 Unlock Edit</button>'
+    )
+    .replace(
+      /let isEditUnlocked = false;/,
+      'let isEditUnlocked = false;'
+    );
+
+  // Use remembered file handle to save directly in-place without "Save As" dialog
+  if (sharedFileHandle) {
+    try {
+      const writable = await sharedFileHandle.createWritable();
+      await writable.write(htmlSource);
+      await writable.close();
+      notify("Changes saved directly to the file!");
+      return;
+    } catch (err) {
+      sharedFileHandle = null;
+    }
+  }
+
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: "1200 kV UHV Lab _ CAPEX Dashboard .html",
+        types: [{ description: "HTML file", accept: { "text/html": [".html"] } }]
+      });
+      sharedFileHandle = handle;
+      const writable = await handle.createWritable();
+      await writable.write(htmlSource);
+      await writable.close();
+      notify("Saved! Future clicks will overwrite this same file directly.");
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+  download("1200 kV UHV Lab _ CAPEX Dashboard .html", htmlSource, "text/html");
+  notify("Downloaded updated HTML — replace the file in CAPEX 2026.");
+};
+
+$("unlockBtn").onclick = () => {
+  if (isEditUnlocked) {
+    isEditUnlocked = false;
+    $("unlockBtn").textContent = "🔒 Unlock Edit";
+    $("unlockBtn").classList.remove("unlocked");
+    render();
+    notify("Edit / Delete locked.");
+    return;
+  }
+  $("authPwd").value = "";
+  $("authErr").textContent = "";
+  $("authOverlay").classList.add("show");
+  setTimeout(() => $("authPwd").focus(), 50);
+};
+
+$("authCancelBtn").onclick = () => $("authOverlay").classList.remove("show");
+function tryUnlock(){
+  if ($("authPwd").value === EDIT_PASSWORD) {
+    isEditUnlocked = true;
+    $("unlockBtn").textContent = "🔓 Lock Edit";
+    $("unlockBtn").classList.add("unlocked");
+    $("authOverlay").classList.remove("show");
+    render();
+    notify("Edit / Delete unlocked.");
+  } else {
+    $("authErr").textContent = "Incorrect password.";
+  }
+}
+$("authSubmitBtn").onclick = tryUnlock;
+$("authPwd").addEventListener("keydown", e => {
+  if (e.key === "Enter") tryUnlock();
+});
+
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.items)) throw Error();
+    items = d.items.map(x => ({ ...x, docs: Array.isArray(x.docs) ? x.docs : [] }));
+    saveItems();
+    render();
+    notify("JSON data imported successfully.");
+  } catch {
+    notify("Could not read this JSON backup.");
+  }
+  e.target.value = "";
+};
+
+$("csvBtn").onclick = () => {
+  const cols = ["proposal", "sn", "desc", "qty", "value", "stage", "status", "remarks"];
+  const csv = [cols.join(","), ...items.map(x => cols.map(k => '"' + String(x[k] ?? "").replace(/"/g, '""') + '"').join(","))].join("\n");
+  download("uhv_capex_register.csv", csv, "text/csv");
+};
+
+$("printBtn").onclick = () => {
+  notify("Opening print / Save as PDF dialog…");
+  setTimeout(() => window.print(), 150);
+};
+
+// Always start in locked mode on page load
+isEditUnlocked = false;
+$("unlockBtn").textContent = "🔒 Unlock Edit";
+$("unlockBtn").classList.remove("unlocked");
+
+render();
+</script>
+
+</body></html>
